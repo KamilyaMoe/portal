@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>نظام إدارة الملاحظات التقنية</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #f2e6d9;
+            font-family: 'Comic Neue', 'Segoe UI', 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+            padding: 15px;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        body::before {
+            content: "📌 🖍️ ✏️ 📎 🖇️";
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            font-size: 40px;
+            opacity: 0.15;
+            white-space: pre;
+            pointer-events: none;
+            transform: rotate(-5deg);
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 20px auto;
+            background: #fffef7;
+            border-radius: 75px 75px 75px 45px;
+            box-shadow: 15px 15px 0 rgba(0,0,0,0.08), 0 0 0 8px #f0dbb2, 0 0 0 12px #c0a080;
+            padding: 30px 25px 40px;
+            transition: 0.2s;
+            position: relative;
+        }
+
+        .container::before {
+            content: "📋";
+            position: absolute;
+            top: -20px;
+            right: 30px;
+            font-size: 45px;
+            transform: rotate(15deg);
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.1));
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 2rem;
+            background: #f9d56e;
+            display: inline-block;
+            width: auto;
+            margin: 0 auto 25px;
+            padding: 8px 20px;
+            border-radius: 60px;
+            letter-spacing: -0.5px;
+            color: #5a3e2b;
+            box-shadow: 6px 6px 0 #e2b86b;
+            font-weight: bold;
+            transform: rotate(-1deg);
+        }
+
+        .sub {
+            text-align: center;
+            margin-top: -15px;
+            margin-bottom: 25px;
+            color: #b97f44;
+            font-size: 0.9rem;
+            border-bottom: 2px dotted #f3cf9a;
+            display: inline-block;
+            width: auto;
+            padding-bottom: 4px;
+        }
+
+        .grid-form { display: flex; flex-direction: column; gap: 18px; }
+
+        .field-card {
+            background: #fef7e8;
+            border-radius: 45px;
+            padding: 10px 18px;
+            border: 2px solid #ffe2b5;
+            transition: all 0.2s;
+        }
+
+        .field-card label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #b45f2b;
+            margin-bottom: 5px;
+            letter-spacing: -0.3px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: white;
+            border: none;
+            border-bottom: 3px dotted #f7cf9f;
+            padding: 12px 8px 8px 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: 0.2s;
+            border-radius: 20px 20px 12px 12px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-bottom: 3px solid #ffaa55;
+            background: #fff6e6;
+            transform: scale(0.99);
+        }
+
+        textarea {
+            border: 2px dashed #ffcf9a;
+            border-radius: 28px;
+            background: #fffaf2;
+        }
+
+        .img-preview-box {
+            margin-top: 8px;
+            background: #fff2e1;
+            border-radius: 50px;
+            padding: 12px;
+            text-align: center;
+            border: 2px dotted #e7c48b;
+        }
+
+        .img-preview-box img {
+            max-width: 100%;
+            max-height: 160px;
+            border-radius: 35px;
+            box-shadow: 8px 8px 0 rgba(0,0,0,0.05);
+            background: #ffe1b3;
+            padding: 4px;
+        }
+
+        .placeholder-preview {
+            color: #b87a47;
+            font-size: 0.9rem;
+            padding: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            font-family: inherit;
+            font-weight: bold;
+            font-size: 1rem;
+            padding: 8px 22px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            background: #efcba1;
+            color: #4b2f18;
+            transition: all 0.15s ease;
+            box-shadow: 3px 4px 0 #a97542;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 #a97542;
+        }
+
+        .btn-add { background: #b0d9b1; color: #2c5e2a; box-shadow: 3px 4px 0 #6f9e6d; }
+        .btn-search { background: #ffd966; color: #8b5a2b; }
+        .btn-edit { background: #b2c9ab; color: #3d5a37; }
+        .btn-delete { background: #f4acb7; color: #9b3f4b; }
+        .btn-clear { background: #cab8a8; color: #4f3a2c; }
+
+        .toast {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2d2b26;
+            color: #ffefcf;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: bold;
+            z-index: 999;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            font-size: 0.9rem;
+            backdrop-filter: blur(8px);
+            animation: bounceUp 0.4s ease;
+        }
+
+        @keyframes bounceUp {
+            0% { opacity: 0; transform: translateX(-50%) translateY(30px);}
+            100% { opacity: 1; transform: translateX(-50%) translateY(0);}
+        }
+
+        .loading-mini {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            background: #f3d382;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 0 0 3px white;
+        }
+
+        /* نتائج البحث */
+        .results-box {
+            margin-top: 15px;
+            background: #fffaf0;
+            border: 2px dashed #f0cca6;
+            border-radius: 30px;
+            padding: 15px;
+            display: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .results-box h3 {
+            color: #8b5a2b;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .result-item {
+            background: #fef7e8;
+            border-radius: 20px;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-right: 4px solid #f9d56e;
+            font-size: 0.9rem;
+            color: #5a3e2b;
+        }
+
+        .result-item b { color: #b45f2b; }
+
+        hr { margin: 15px 0; border: 1px dashed #f0cca6; }
+        .center-text { text-align: center; }
+        footer { text-align: center; font-size: 11px; margin-top: 20px; color: #c59a6b; }
+
+        @media (max-width: 550px) {
+            .container { padding: 18px; border-radius: 45px; }
+            button { padding: 6px 16px; font-size: 0.85rem; }
+            h2 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="center-text">
+        <h2>📋 نظام إدارة الملاحظات التقنية 📋</h2>
+        <div class="sub">✨ توثيق الحلول والمشكلات التقنية</div>
+    </div>
+
+    <div class="grid-form">
+        <div class="field-card">
+            <label>📛 اسم النظام (إجباري)</label>
+            <input type="text" id="sysName" placeholder="مثال: البوابة ،منظرة ، منصة نور ،المراسلات">
+        </div>
+
+        <div class="field-card">
+            <label>📂 المجال</label>
+            <input type="text" id="field" placeholder="مثال: الترميزات، الزيارات ، لائحة شؤون الطلبة">
+        </div>
+
+        <div class="field-card">
+            <label>🖥️ نوع الشاشة</label>
+            <select id="screenType">
+                <option value="">-- اختر نوع الشاشة --</option>
+                <option value="الرئيسية">🏠 الرئيسية</option>
+                <option value="التقارير">📈 التقارير</option>
+                <option value="الإعدادات">⚙️ الإعدادات</option>
+                <option value="لوحة التحكم">🎮 لوحة التحكم</option>
+            </select>
+        </div>
+
+        <div class="field-card">
+            <label>🧩 نوع الحل</label>
+            <select id="solType">
+                <option value="">-- اختر نوع الحل --</option>
+                <option value="مؤقت">⏳ مؤقت</option>
+                <option value="جذري">🌳 جذري</option>
+                <option value="مبتكر">💡 مبتكر</option>
+            </select>
+        </div>
+
+        <div class="field-card">
+            <label>🖼️ رابط الصورة</label>
+            <input type="text" id="imgUrl" placeholder="https://example.com/image.jpg" oninput="previewFunImage()">
+            <div class="img-preview-box" id="previewArea">
+                <div class="placeholder-preview">📸 معاينة الصورة</div>
+            </div>
+        </div>
+
+        <div class="field-card">
+            <label>📝 نص الملاحظة</label>
+            <textarea id="note" rows="2" placeholder="اكتب تفاصيل الملاحظة التقنية هنا..."></textarea>
+        </div>
+
+        <div class="field-card">
+            <label>💡 طريقة الحل</label>
+            <textarea id="solution" rows="2" placeholder="اشرح طريقة الحل بالتفصيل..."></textarea>
+        </div>
+
+        <hr>
+
+        <div class="button-group">
+            <button class="btn-add" onclick="doMagic('add')">➕ إضافة</button>
+            <button class="btn-search" onclick="doMagic('search')">🔎 بحث</button>
+            <button class="btn-edit" onclick="doMagic('edit')">✏️ تعديل</button>
+            <button class="btn-delete" onclick="doMagic('delete')">🗑️ حذف</button>
+            <button class="btn-clear" onclick="clearAllInputs()">🧽 مسح الكل</button>
+        </div>
+
+        <!-- صندوق نتائج البحث -->
+        <div class="results-box" id="resultsBox">
+            <h3>🔍 نتائج البحث</h3>
+            <div id="resultsList"></div>
+        </div>
+    </div>
+    <footer>💡 يمكن استخدام روابط الصور الخارجية (URL)</footer>
+</div>
+
+<div id="loadingToast" class="loading-mini">⏳ جاري الإرسال...</div>
+
+<script>
+    // ===== الرابط الجديد الخاص بك =====
+    const googleScriptUrl = 'https://script.google.com/a/macros/edu.moe.om/s/AKfycby8N548nLrnc4N0VHkCTrqWaQhlSTJuA0rkl0KyJ36Rbod7c4Qochb9YUaHF93I2Te5Xw/exec';
+
+    // معاينة الصورة
+    function previewFunImage() {
+        const url = document.getElementById('imgUrl').value;
+        const previewDiv = document.getElementById('previewArea');
+        if(url && (url.startsWith('http://') || url.startsWith('https://'))) {
+            previewDiv.innerHTML = `<img src="${url}" alt="معاينة الصورة" onerror="this.src='https://placehold.co/400x200?text=⚠️+رابط+غير+صالح'">`;
+        } else if(url !== "" && !url.startsWith('http')) {
+            previewDiv.innerHTML = `<div class="placeholder-preview">⚠️ الرابط يجب أن يبدأ بـ http:// أو https://</div>`;
+        } else {
+            previewDiv.innerHTML = `<div class="placeholder-preview">📸 معاينة الصورة</div>`;
+        }
+    }
+
+    function showNiceMsg(msg, isError = false) {
+        let toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerText = msg;
+        toast.style.background = isError ? "#61343b" : "#2c4b32";
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2800);
+    }
+
+    function showLoader(show) {
+        document.getElementById('loadingToast').style.display = show ? 'flex' : 'none';
+    }
+
+    function clearAllInputs() {
+        document.querySelectorAll('input, select, textarea').forEach(el => {
+            if(el.type !== 'file') el.value = '';
+        });
+        document.getElementById('previewArea').innerHTML = `<div class="placeholder-preview">📸 معاينة الصورة</div>`;
+        document.getElementById('resultsBox').style.display = 'none';
+        showNiceMsg("🧹 تم مسح جميع الحقول بنجاح");
+    }
+
+    // عرض نتائج البحث
+    function showSearchResults(rows) {
+        const box = document.getElementById('resultsBox');
+        const list = document.getElementById('resultsList');
+        if (!rows || rows.length === 0) {
+            list.innerHTML = '<div class="result-item">لا توجد نتائج مطابقة</div>';
+            box.style.display = 'block';
+            return;
+        }
+        list.innerHTML = rows.map(r => `
+            <div class="result-item">
+                <b>النظام:</b> ${r[1] || ''} <br>
+                <b>المجال:</b> ${r[2] || ''} <br>
+                <b>الشاشة:</b> ${r[3] || ''} | <b>نوع الحل:</b> ${r[4] || ''} <br>
+                <b>الملاحظة:</b> ${r[6] || ''} <br>
+                <b>الحل:</b> ${r[7] || ''}
+            </div>
+        `).join('');
+        box.style.display = 'block';
+    }
+
+    // ===== الدالة الرئيسية =====
+    async function doMagic(actionType) {
+        // التحقق
+        const sysName = document.getElementById('sysName').value.trim();
+        const field = document.getElementById('field').value.trim();
+
+        if ((actionType === 'add' || actionType === 'search' || actionType === 'edit' || actionType === 'delete')
+            && !sysName && !field) {
+            showNiceMsg("⚠️ أدخل اسم النظام أو المجال على الأقل", true);
+            return;
+        }
+        if (actionType === 'add' && (!sysName || !field)) {
+            showNiceMsg("⚠️ يرجى إدخال اسم النظام والمجال للإضافة", true);
+            return;
+        }
+
+        const payload = {
+            action: actionType,
+            sysName: sysName,
+            field: field,
+            screenType: document.getElementById('screenType').value,
+            solType: document.getElementById('solType').value,
+            imgUrl: document.getElementById('imgUrl').value,
+            note: document.getElementById('note').value,
+            solution: document.getElementById('solution').value,
+            timestamp: new Date().toLocaleString('ar-EG')
+        };
+
+        showLoader(true);
+
+        try {
+            const response = await fetch(googleScriptUrl, {
+                method: 'POST',
+                redirect: 'follow',
+                // مهم: text/plain لتجنب preflight OPTIONS
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            const data = await response.json();
+
+            if (data.status === 'error') {
+                showNiceMsg("⚠️ " + (data.message || "خطأ من الخادم"), true);
+                return;
+            }
+
+            const msgs = {
+                add: "✅ تمت الإضافة بنجاح",
+                search: "🔍 تم البحث",
+                edit: "✏️ تم التعديل بنجاح",
+                delete: "🗑️ تم الحذف بنجاح"
+            };
+            showNiceMsg(msgs[actionType] || "✅ تمت العملية");
+
+            if (actionType === 'search') {
+                showSearchResults(data.data || []);
+            }
+
+            if (actionType === 'add') {
+                clearAllInputs();
+            }
+
+        } catch (error) {
+            console.error("Fetch error:", error);
+            showNiceMsg("⚠️ تعذر الاتصال بالخادم. تأكد من صلاحيات النشر", true);
+        } finally {
+            showLoader(false);
+        }
+    }
+
+    // تأثير عند الضغط على الحقول
+    document.querySelectorAll('.field-card').forEach(card => {
+        card.addEventListener('click', () => {
+            card.style.transform = "scale(0.99)";
+            setTimeout(() => card.style.transform = "", 130);
+        });
+    });
+</script>
+
+</body>
+</html>
